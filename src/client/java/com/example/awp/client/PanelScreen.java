@@ -98,7 +98,8 @@ public class PanelScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        // ВМЕСТО renderBackground РИСУЕМ ПРОСТО ТЕМНЫЙ ФОН (чтобы не было краша с размытием)
+        guiGraphics.fill(0, 0, this.width, this.height, 0x80000000); 
         
         int panelWidth = 320;
         int panelHeight = 220;
