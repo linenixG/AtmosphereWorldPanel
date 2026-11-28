@@ -29,8 +29,12 @@ public class KeybindHandler {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openPanelKey.consumeClick()) {
-                if (client.screen == null) client.setScreen(new PanelScreen());
-            }
+    if (client.screen == null) {
+        // ВАЖНО: ставим игру на паузу, чтобы не было краша размытия
+        client.pauseGame(true); 
+        client.setScreen(new PanelScreen());
+    }
+}
 
             if (client.level != null) {
                 if (freezeTime) {
