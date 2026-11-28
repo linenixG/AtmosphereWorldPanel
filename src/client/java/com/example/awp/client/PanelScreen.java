@@ -4,16 +4,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.client.Minecraft;
 
 public class PanelScreen extends Screen {
     private int currentTab = 0; 
 
+    // Теперь мы просто храним инфу, а не применяем эффекты напрямую
     private boolean nightVision = false;
     private boolean invisible = false;
     private boolean speed = false;
+    private static boolean timeFrozen = false; // Статик, чтобы помнить состояние
 
     public PanelScreen() {
         super(Component.literal("AWP - Atmosphere World Panel"));
@@ -24,6 +24,13 @@ public class PanelScreen extends Screen {
         super.init();
         this.clearWidgets();
         
+        // Проверяем, какие эффекты уже висят на игроке (чтобы кнопки не сбрасывались)
+        if (Minecraft.getInstance().player != null) {
+            nightVision = Minecraft.getInstance().player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+            invisible = Minecraft.getInstance().player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+            speed = Minecraft.getInstance().player.hasEffect(net.minecraft.world.effect.MobEffects.SPEED);
+        }
+
         int panelWidth = 320;
         int panelHeight = 220;
         int x = (this.width - panelWidth) / 2;
@@ -45,60 +52,70 @@ public class PanelScreen extends Screen {
         if (currentTab == 0) {
             this.addRenderableWidget(Button.builder(
                     Component.literal(nightVision ? "Ночное зрение: ВКЛ" : "Ночное зрение: ВЫКЛ"),
-                    b -> { nightVision = !nightVision; applyEffects(); this.init(); }
+                    b -> {
+                        nightVision = !nightVision;
+                        // Отправляем команду серверу
+                        sendCommand(nightVision ? "effect give @s minecraft:night_vision infinite 1 true" : "effect clear @s minecraft:night_vision");
+                        this.init();
+                    }
             ).bounds(x + 20, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(
                     Component.literal(invisible ? "Невидимость: ВКЛ" : "Невидимость: ВЫКЛ"),
-                    b -> { invisible = !invisible; applyEffects(); this.init(); }
+                    b -> {
+                        invisible = !invisible;
+                        sendCommand(invisible ? "effect give @s minecraft:invisibility infinite 1 true" : "effect clear @s minecraft:invisibility");
+                        this.init();
+                    }
             ).bounds(x + 170, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(
                     Component.literal(speed ? "Скорость: ВКЛ" : "Скорость: ВЫКЛ"),
-                    b -> { speed = !speed; applyEffects(); this.init(); }
+                    b -> {
+                        speed = !speed;
+                        // Даем 2 уровень скорости (amplifier 1)
+                        sendCommand(speed ? "effect give @s minecraft:speed infinite 1 true" : "effect clear @s minecraft:speed");
+                        this.init();
+                    }
             ).bounds(x + 20, y + 80, 130, 20).build());
             
             this.addRenderableWidget(Button.builder(Component.literal("Исцелить"), b -> {
-                if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.setHealth(20.0F);
+                // Мгновенное лечение
+                sendCommand("effect give @s minecraft:instant_health 1 10 true");
             }).bounds(x + 170, y + 80, 130, 20).build());
         }
 
         if (currentTab == 1) {
             this.addRenderableWidget(Button.builder(Component.literal("Утро / День"), b -> {
-                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.getLevelData().setDayTime(1000L);
+                sendCommand("time set day");
             }).bounds(x + 20, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(Component.literal("Ночь"), b -> {
-                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.getLevelData().setDayTime(13000L);
+                sendCommand("time set midnight");
             }).bounds(x + 170, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal(KeybindHandler.freezeTime ? "Время замерло: ВКЛ" : "Время замерло: ВЫКЛ"),
+                    Component.literal(timeFrozen ? "Время замерло: ВКЛ" : "Время замерло: ВЫКЛ"),
                     b -> {
-                        KeybindHandler.freezeTime = !KeybindHandler.freezeTime;
+                        timeFrozen = !timeFrozen;
+                        // Замораживаем/размораживаем смену времени
+                        sendCommand(timeFrozen ? "gamerule doDaylightCycle false" : "gamerule doDaylightCycle true");
                         this.init();
                     }
             ).bounds(x + 20, y + 80, 280, 20).build());
         }
     }
 
-    private void applyEffects() {
-        if (Minecraft.getInstance().player == null) return;
-        var player = Minecraft.getInstance().player;
-
-        if (nightVision) player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false));
-        else player.removeEffect(MobEffects.NIGHT_VISION);
-
-        if (invisible) player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, -1, 0, false, false));
-        else player.removeEffect(MobEffects.INVISIBILITY);
-
-        if (speed) player.addEffect(new MobEffectInstance(MobEffects.SPEED, -1, 1, false, false));
-        else player.removeEffect(MobEffects.SPEED);
+    // Вспомогательный метод для отправки команд
+    private void sendCommand(String cmd) {
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().player.connection.sendCommand(cmd);
+        }
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        // ВМЕСТО renderBackground РИСУЕМ ПРОСТО ТЕМНЫЙ ФОН (чтобы не было краша с размытием)
+        // Темный прозрачный фон (без размытия)
         guiGraphics.fill(0, 0, this.width, this.height, 0x80000000); 
         
         int panelWidth = 320;
@@ -106,9 +123,9 @@ public class PanelScreen extends Screen {
         int x = (this.width - panelWidth) / 2;
         int y = (this.height - panelHeight) / 2;
         
-        guiGraphics.fill(x, y, x + panelWidth, y + panelHeight, 0xEE101010); 
-        int frameColor = (currentTab == 0) ? 0xFF00FF00 : 0xFF00FFFF; 
-        guiGraphics.fill(x - 2, y - 2, x + panelWidth + 2, y + panelHeight + 2, frameColor); 
+        // ЧЕРНО-БЕЛЫЙ ДИЗАЙН
+        guiGraphics.fill(x, y, x + panelWidth, y + panelHeight, 0xEE101010); // Темный фон панели
+        guiGraphics.fill(x - 2, y - 2, x + panelWidth + 2, y + panelHeight + 2, 0xFFFFFFFF); // Белая рамка
 
         String title = (currentTab == 0) ? "Настройки игрока" : "Настройки мира";
         guiGraphics.drawCenteredString(this.font, title, this.width / 2, y - 15, 0xFFFFFF);
