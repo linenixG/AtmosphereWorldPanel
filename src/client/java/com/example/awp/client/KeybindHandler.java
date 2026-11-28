@@ -1,9 +1,11 @@
 package com.example.awp.client;
 
+import com.example.awp.AWPMod;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class KeybindHandler {
@@ -12,13 +14,17 @@ public class KeybindHandler {
     public static long frozenTime = -1;
 
     public static void register() {
-        // В 1.21.11 категории задаются просто строкой, но если это не работает, 
-        // используем стандартную "key.categories.misc"
+        // 1. Создаём категорию (в 1.21.11 только через .register + Identifier)
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(AWPMod.MOD_ID, "custom_category")
+        );
+
+        // 2. Создаём саму кнопку с этой категорией
         openPanelKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.awp.open_panel",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
-                "key.categories.misc"
+                category
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -28,7 +34,6 @@ public class KeybindHandler {
 
             if (client.level != null) {
                 if (freezeTime) {
-                    // Используем setDayTime напрямую к LevelData
                     if (frozenTime == -1) frozenTime = client.level.getDayTime();
                     else client.level.getLevelData().setDayTime(frozenTime);
                 } else {
