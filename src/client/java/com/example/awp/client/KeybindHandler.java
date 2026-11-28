@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.network.chat.Component; // Для категории
 
 public class KeybindHandler {
     public static KeyMapping openPanelKey;
@@ -16,7 +17,8 @@ public class KeybindHandler {
                 "key.awp.open_panel",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
-                "category.awp"
+                // ОШИБКА 3 ИСПРАВЛЕНА: Категория теперь создается через Component
+                KeyMapping.Category.create("category.awp") 
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
