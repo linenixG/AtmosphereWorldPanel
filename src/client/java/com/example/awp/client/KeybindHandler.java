@@ -19,7 +19,7 @@ public class KeybindHandler {
         openPanelKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.awp.open_panel",
                 InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
+                GLFW.GLFW_KEY_B,
                 category
         ));
 
