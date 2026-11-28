@@ -64,13 +64,12 @@ public class PanelScreen extends Screen {
         }
 
         if (currentTab == 1) {
-            // ОШИБКА 1 ИСПРАВЛЕНА: setDayTime требует long (добавили L в конце)
             this.addRenderableWidget(Button.builder(Component.literal("Утро / День"), b -> {
-                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.setDayTime(1000L);
+                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.getLevelData().setDayTime(1000L);
             }).bounds(x + 20, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(Component.literal("Ночь"), b -> {
-                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.setDayTime(13000L);
+                if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.getLevelData().setDayTime(13000L);
             }).bounds(x + 170, y + 50, 130, 20).build());
 
             this.addRenderableWidget(Button.builder(
@@ -93,7 +92,6 @@ public class PanelScreen extends Screen {
         if (invisible) player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, -1, 0, false, false));
         else player.removeEffect(MobEffects.INVISIBILITY);
 
-        // ОШИБКА 2 ИСПРАВЛЕНА: MOVEMENT_SPEED заменен на SPEED
         if (speed) player.addEffect(new MobEffectInstance(MobEffects.SPEED, -1, 1, false, false));
         else player.removeEffect(MobEffects.SPEED);
     }
